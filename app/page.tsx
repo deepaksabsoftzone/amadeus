@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from "react";
 import SearchForm from "./components/SearchForm";
+import AuthButton from "./components/AuthButton";
+import { useProfileSync } from "./hooks/useProfileSync";
 import FlightCard, { FlightOffer } from "./components/FlightCard";
 import HotelCard from "./components/HotelCard";
 import DetailsModal from "./components/DetailsModal";
@@ -46,6 +48,7 @@ const HotelSkeleton = () => (
 );
 
 export default function Home() {
+    useProfileSync();
     const [results, setResults] = useState<any[] | null>(null);
     const [resultType, setResultType] = useState<'flight' | 'hotel'>('flight');
     const [filter, setFilter] = useState("");
@@ -146,7 +149,7 @@ export default function Home() {
                     <div className="hidden md:flex gap-4 text-xs font-bold uppercase tracking-wide">
                         <span className="cursor-pointer hover:text-blue-300">List Your Property</span>
                         <span className="cursor-pointer hover:text-blue-300">My Trips</span>
-                        <span className="bg-gradient-to-r from-blue-500 to-blue-600 px-4 py-1 rounded-full cursor-pointer shadow-lg border border-white/20">Login / Signup</span>
+                        <AuthButton />
                     </div>
                 </div>
 
