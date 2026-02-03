@@ -2,13 +2,16 @@
 
 import { useState, useEffect } from "react";
 import SearchForm from "./components/SearchForm";
-import AuthButton from "./components/AuthButton";
+import Navbar from "./components/Navbar";
 import { useProfileSync } from "./hooks/useProfileSync";
 import FlightCard, { FlightOffer } from "./components/FlightCard";
 import HotelCard from "./components/HotelCard";
 import DetailsModal from "./components/DetailsModal";
 import { HotelOffer, getHotelOffers } from "@/src/lib/hotels";
 import { FaInfoCircle, FaExclamationTriangle } from "react-icons/fa";
+import { supabase } from "@/lib/supabaseClient";
+import { PricingSettings } from "@/lib/pricing";
+import { calculateDisplayPrice } from "@/lib/priceHelper";
 
 // Skeleton Components
 const FlightSkeleton = () => (
@@ -58,14 +61,22 @@ export default function Home() {
     const [loading, setLoading] = useState(false);
     const [errorToast, setErrorToast] = useState<string | null>(null);
     const [offers, setOffers] = useState<any[] | null>(null);
+    const [pricingSettings, setPricingSettings] = useState<PricingSettings | null>(null);
 
     useEffect(() => {
-        // Fetch generic offers on mount
+        // Fetch generic offers and pricing settings on mount
         getHotelOffers().then(data => {
             if (data && data.data) {
                 setOffers(data.data.slice(0, 3)); // Show top 3 offers
             }
         });
+
+        // Load pricing settings
+        async function loadPricing() {
+            const { data } = await supabase.from('pricing_settings').select('*').single();
+            if (data) setPricingSettings(data);
+        }
+        loadPricing();
     }, []);
 
     // Clear toast after 5s
@@ -141,17 +152,8 @@ export default function Home() {
 
             <div className="relative z-10 flex flex-col items-center pt-16 md:pt-24 px-4 w-full max-w-7xl mx-auto">
 
-                {/* Brand Logo Area (Simulated) */}
-                <div className="w-full flex justify-between items-center mb-8 px-4 text-white">
-                    <div className="text-2xl font-black tracking-tighter italic">
-                        AMADEUS <span className="text-blue-400">TRIP</span>
-                    </div>
-                    <div className="hidden md:flex gap-4 text-xs font-bold uppercase tracking-wide">
-                        <span className="cursor-pointer hover:text-blue-300">List Your Property</span>
-                        <span className="cursor-pointer hover:text-blue-300">My Trips</span>
-                        <AuthButton />
-                    </div>
-                </div>
+                {/* Brand Logo Area */}
+                <Navbar />
 
                 {/* Search Layout */}
                 <SearchForm
@@ -190,21 +192,33 @@ export default function Home() {
 
                         <div className="space-y-4">
                             {filteredResults.length > 0 ? (
-                                filteredResults.map((item, index) => (
-                                    resultType === 'flight' ? (
-                                        <FlightCard
-                                            key={(item as FlightOffer).id}
-                                            offer={item as FlightOffer}
-                                            dictionaries={dictionaries}
-                                            onViewDetails={(offer, tab) => setSelectedFlight({ offer, tab })}
-                                        />
-                                    ) : (
-                                        <HotelCard
-                                            key={(item as HotelOffer).hotel.hotelId + index}
-                                            offer={item as HotelOffer}
-                                        />
-                                    )
-                                ))
+                                filteredResults.map((item, index) => {
+                                    if (resultType === 'flight') {
+                                        // Apply dynamic markup to price
+                                        const flightOffer = item as FlightOffer;
+                                        const originalTotal = flightOffer.price.total;
+                                        const displayTotal = calculateDisplayPrice(originalTotal, pricingSettings);
+
+                                        // Clone offer with updated price
+                                        const offerWithMarkup = { ...flightOffer, price: { ...flightOffer.price, total: displayTotal } };
+
+                                        return (
+                                            <FlightCard
+                                                key={flightOffer.id}
+                                                offer={offerWithMarkup}
+                                                dictionaries={dictionaries}
+                                                onViewDetails={(offer, tab) => setSelectedFlight({ offer, tab })}
+                                            />
+                                        );
+                                    } else {
+                                        return (
+                                            <HotelCard
+                                                key={(item as HotelOffer).hotel.hotelId + index}
+                                                offer={item as HotelOffer}
+                                            />
+                                        );
+                                    }
+                                })
                             ) : (
                                 <div className="bg-white p-8 rounded-xl shadow-sm text-center border border-gray-200">
                                     <p className="text-gray-500 text-lg">No {resultType}s match your filter.</p>

@@ -73,7 +73,11 @@ export const getHotelOffers = async () => {
         });
         return response.data;
     } catch (error) {
-        console.error("Failed to fetch hotel offers", error);
+        if (error instanceof Error && error.message === "Network Error") {
+            console.error("Failed to connect to the backend API. Is the server running at " + process.env.NEXT_PUBLIC_API_BASE_URL + "?");
+        } else {
+            console.error("Failed to fetch hotel offers:", error);
+        }
         return null; // Fail silently for initial load
     }
 };

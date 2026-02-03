@@ -5,7 +5,7 @@ import { searchFlights, FlightSearchParams } from "@/src/lib/flights";
 import { searchHotels, HotelSearchParams } from "@/src/lib/hotels";
 import {
     FaPlane, FaHotel, FaHome, FaUmbrellaBeach, FaTrain, FaBus, FaTaxi,
-    FaMoneyBillAlt, FaShieldAlt, FaExchangeAlt, FaChevronDown
+    FaMoneyBillAlt, FaShieldAlt, FaExchangeAlt, FaChevronDown, FaPlus, FaMinus
 } from "react-icons/fa";
 
 interface SearchFormProps {
@@ -19,6 +19,7 @@ export default function SearchForm({ onResults, onSearchStart, onError }: Search
     const [loading, setLoading] = useState(false);
     const [tripType, setTripType] = useState('oneway'); // oneway, round, multicity
     const [specialFare, setSpecialFare] = useState('regular'); // regular, student, senior, etc.
+    const [isTravellerPickerOpen, setIsTravellerPickerOpen] = useState(false);
 
     // Flight State
     const [flightParams, setFlightParams] = useState<FlightSearchParams>({
@@ -216,6 +217,7 @@ export default function SearchForm({ onResults, onSearchStart, onError }: Search
                                         name="departureDate"
                                         value={flightParams.departureDate}
                                         onChange={handleFlightChange}
+                                        onClick={(e) => e.currentTarget.showPicker()}
                                         className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10"
                                     />
                                     <div className="flex flex-col">
@@ -233,7 +235,10 @@ export default function SearchForm({ onResults, onSearchStart, onError }: Search
                             </div>
 
                             {/* TRAVELLERS */}
-                            <div className="md:col-span-3 p-4 hover:bg-blue-50/30 transition-colors cursor-pointer group h-full flex flex-col justify-center">
+                            <div
+                                className="md:col-span-3 p-4 hover:bg-blue-50/30 transition-colors cursor-pointer group h-full flex flex-col justify-center relative"
+                                onClick={() => setIsTravellerPickerOpen(!isTravellerPickerOpen)}
+                            >
                                 <div className="flex items-center gap-1">
                                     <label className="block text-xs font-bold text-gray-500 uppercase mb-1 group-hover:text-blue-600">Travellers & Class</label>
                                     <FaChevronDown className="text-[10px] text-blue-600 mb-1" />
@@ -242,22 +247,64 @@ export default function SearchForm({ onResults, onSearchStart, onError }: Search
                                     <span className="text-3xl font-black text-gray-900 leading-tight">
                                         {flightParams.adults}
                                         <span className="text-lg font-bold ml-1 align-top relative top-1">
-                                            Traveller
+                                            Traveller{flightParams.adults > 1 ? 's' : ''}
                                         </span>
                                     </span>
                                     <p className="text-xs text-black">Economy/Premium Economy</p>
-
-                                    {/* Hidden standard input for functionality */}
-                                    <input
-                                        type="number"
-                                        name="adults"
-                                        value={flightParams.adults}
-                                        onChange={handleFlightChange}
-                                        className="absolute inset-0 opacity-0 cursor-pointer"
-                                        min="1"
-                                        max="9"
-                                    />
                                 </div>
+
+                                {/* POPUP COUNTER */}
+                                {isTravellerPickerOpen && (
+                                    <div
+                                        className="absolute top-full right-0 mt-4 w-72 bg-white rounded-xl shadow-2xl border border-gray-100 p-5 z-50 cursor-default animate-in fade-in zoom-in-95 duration-200"
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        <h3 className="text-sm font-bold text-gray-400 uppercase mb-4 tracking-wider">Travellers</h3>
+
+                                        {/* Adults Row */}
+                                        <div className="flex justify-between items-center mb-6">
+                                            <div>
+                                                <p className="font-bold text-gray-900 text-lg">Adults</p>
+                                                <p className="text-xs text-gray-500 font-medium">12y +</p>
+                                            </div>
+                                            <div className="flex items-center gap-4 bg-gray-50 rounded-lg p-1 border border-gray-200">
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.preventDefault();
+                                                        setFlightParams(prev => ({ ...prev, adults: Math.max(1, prev.adults - 1) }));
+                                                    }}
+                                                    disabled={flightParams.adults <= 1}
+                                                    className="w-8 h-8 rounded-md bg-white shadow-sm border border-gray-200 flex items-center justify-center text-blue-600 hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95"
+                                                >
+                                                    <FaMinus size={12} />
+                                                </button>
+                                                <span className="font-black text-gray-900 text-xl w-6 text-center">{flightParams.adults}</span>
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.preventDefault();
+                                                        setFlightParams(prev => ({ ...prev, adults: Math.min(9, prev.adults + 1) }));
+                                                    }}
+                                                    disabled={flightParams.adults >= 9}
+                                                    className="w-8 h-8 rounded-md bg-blue-600 shadow-md border border-blue-600 flex items-center justify-center text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95"
+                                                >
+                                                    <FaPlus size={12} />
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div className="border-t border-gray-100 pt-3 flex justify-end">
+                                            <button
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    setIsTravellerPickerOpen(false);
+                                                }}
+                                                className="px-6 py-2 bg-gradient-to-r from-blue-600 to-blue-500 text-white text-sm font-bold rounded-full hover:shadow-lg transition-all active:scale-95"
+                                            >
+                                                APPLY
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     ) : (
